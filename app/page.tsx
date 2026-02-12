@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { Loader2, Zap } from "lucide-react";
 import ImageDropzone from "@/components/ImageDropzone";
 import AnalysisReport from "@/components/AnalysisReport";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { AnalysisResult } from "@/lib/types";
 
 export default function HomePage() {
@@ -81,6 +82,11 @@ export default function HomePage() {
 
   return (
     <div className="app-container">
+      {/* ─── Theme Toggle ──────────────────────────────────── */}
+      <div className="theme-toggle-wrapper">
+        <ThemeToggle />
+      </div>
+
       {/* ─── Hero ──────────────────────────────────────────── */}
       <header className="hero">
         <div className="hero-badge">AI-Powered Visual QA</div>
