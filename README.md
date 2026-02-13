@@ -4,12 +4,56 @@ A production-grade Next.js application that performs automated visual comparison
 
 ## 🚀 Features
 
+- **Secure Authentication**: Login page with environment-based credentials
 - **AI-Powered Analysis**: Uses Azure OpenAI GPT-4 Vision for detailed visual comparison
+- **Email Alerts**: Automatic email notifications for critical UI issues
 - **Drag & Drop Upload**: Intuitive image upload for Figma designs and screenshots
 - **Comprehensive Scoring**: 6 category breakdown with weighted overall compatibility score
 - **PDF Reports**: Downloadable professional QA reports
 - **Structured Output**: JSON-formatted analysis with detailed issues per category
 - **Production Ready**: Built with Next.js 16, TypeScript, and Tailwind CSS
+
+## 🔒 Authentication
+
+The application is now secured with a login system:
+
+- Access requires authentication via credentials stored in environment variables
+- Session-based authentication with HTTP-only cookies
+- Protected routes with Next.js middleware
+- Logout functionality available in the app header
+- Default username: `cardinels` (configurable in `.env.local`)
+
+To set up authentication:
+1. Update `AUTH_USERNAME` and `AUTH_PASSWORD` in your `.env.local` file
+2. Optionally change `SESSION_SECRET` to a secure random string
+3. Restart your development server
+
+## 📧 Email Notifications
+
+Automatically send email reports when critical UI issues are detected:
+
+- **SMTP Support**: Works with Gmail, SendGrid, or any SMTP service
+- **Beautiful HTML Templates**: Professional email design with category breakdown
+- **One-Click Send**: Email button appears only when critical issues exist
+- **Configurable Recipients**: Set recipient email in environment variables
+
+### Gmail Setup (Recommended)
+1. Enable 2-factor authentication on your Gmail account
+2. Generate an App Password: [Google Account Settings](https://myaccount.google.com/apppasswords)
+3. Use your Gmail address and App Password in `.env.local`:
+   ```env
+   EMAIL_HOST=smtp.gmail.com
+   EMAIL_PORT=587
+   EMAIL_USER=your-email@gmail.com
+   EMAIL_PASS=your-16-char-app-password
+   EMAIL_FROM=your-email@gmail.com
+   EMAIL_TO=recipient@example.com
+   ```
+
+### Other SMTP Services
+- **SendGrid**: Use API key as password, `smtp.sendgrid.net` as host
+- **Mailgun**: Use your Mailgun SMTP credentials
+- **Custom SMTP**: Any SMTP server with authentication
 
 ## 📊 Analysis Categories
 
@@ -36,6 +80,14 @@ A production-grade Next.js application that performs automated visual comparison
 1. **Clone the repository**
    ```bash
    git clone https://github.com/wassimTlili/ui-compare.git
+   
+   # Email Configuration (optional, for critical issue alerts)
+   EMAIL_HOST=smtp.gmail.com
+   EMAIL_PORT=587
+   EMAIL_USER=your-email@gmail.com
+   EMAIL_PASS=your-app-password
+   EMAIL_FROM=your-email@gmail.com
+   EMAIL_TO=recipient@example.com
    cd ui-compare
    ```
 
@@ -51,12 +103,18 @@ A production-grade Next.js application that performs automated visual comparison
    cp .env.example .env.local
    ```
 
-   Fill in your Azure OpenAI credentials:
+   Fill in your Azure OpenAI credentials and authentication details:
    ```env
+   # Azure OpenAI Configuration
    AZURE_OPENAI_API_KEY=your-api-key
    AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com
    AZURE_OPENAI_DEPLOYMENT=gpt-4o
    AZURE_OPENAI_API_VERSION=2024-10-21
+   
+   # Authentication (required for login)
+   AUTH_USERNAME=cardinels
+   AUTH_PASSWORD=your-secure-password-here
+   SESSION_SECRET=your-secret-key-for-jwt-signing
    ```
 
 4. **Run the development server**
@@ -68,8 +126,24 @@ A production-grade Next.js application that performs automated visual comparison
 
 ## 🔑 Getting Azure OpenAI Credentials
 
-1. Go to [Azure Portal](https://portal.azure.com)
-2. Create or navigate to your Azure OpenAI resource
+1. Go to [Azure uth/login`
+Authenticates user with credentials from environment variables.
+
+**Request**: `application/json`
+- `username`: string
+- `password`: string
+
+**Response**: JSON with success status and sets HTTP-only cookie
+
+### PLogin**: Sign in with your credentials (set in environment variables)
+2. **Upload Images**: Upload your Figma design (reference) and actual screenshot
+3. **AI Analysis**: Azure OpenAI Vision model performs detailed comparison
+4. **View Results**: See category scores, detailed issues, and overall compatibility
+5. **Download Report**: Generate a professional PDF report for stakeholders
+6. **Logout**: Securely end your session when finished
+
+### POST `/api/analyze`
+Analyzes two images (Figma design + actual screenshot). Requires authentication
 3. Under **Keys and Endpoint**, copy:
    - API Key
    - Endpoint URL
@@ -77,15 +151,39 @@ A production-grade Next.js application that performs automated visual comparison
 
 ## 📖 How It Works
 
-1. **Upload Images**: Upload your Figma design (reference) and actual screenshot
-2. **AI Analysis**: Azure OpenAI Vision model performs detailed comparison
-3. **View Results**: See category scores, detailed issues, and overall compatibility
-4. **Download Report**: Generate a professional PDF report for stakeholders
+1. **Login**: Sign in with your credentials (set in environment variables)
+2. **Upload Images**: Upload your Figma design (reference) and actual screenshot
+3. **AI Analysis**: Azure OpenAI Vision model performs detailed comparison
+4. **View Results**: See category scores, detailed issues, and overall compatibility
+5. **Email Critical Issues**: Send alert emails when production blockers are detected
+6. **Download Report**: Generate a professional PDF report for stakeholders
+7. **Logout**: Securely end your session when finished
 
 ## 🎯 API Routes
 
+### POST `/api/auth/login`
+Authenticates user with credentials from environment variables.
+
+**Request**: `application/json`
+- `username`: string
+- `password`: string
+
+**Response**: JSON with success status and sets HTTP-only cookie
+
+### POST `/api/auth/logout`
+Destroys the current session.
+
+**Response**: JSON with success status
+
+### POST `/api/send-email`
+Sends critical issues report via email when issues are detected.
+
+**Request**: `application/json` with analysis object
+
+**Response**: JSON with success status
+
 ### POST `/api/analyze`
-Analyzes two images (Figma design + actual screenshot).
+Analyzes two images (Figma design + actual screenshot). Requires authentication.
 
 **Request**: `multipart/form-data`
 - `figmaImage`: File
@@ -94,7 +192,7 @@ Analyzes two images (Figma design + actual screenshot).
 **Response**: JSON with detailed analysis including scores and issues per category
 
 ### POST `/api/report`
-Generates a PDF report from analysis results.
+Generates a PDF report from analysis results. Requires authentication.
 
 **Request**: `application/json` with analysis object
 
@@ -112,7 +210,20 @@ Generates a PDF report from analysis results.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/wassimTlili/ui-compare)
 
-Don't forget to add your Azure OpenAI environment variables in the Vercel dashboard.
+Don't forget to add your environment variables in the Vercel dashboard:
+- `AZURE_OPENAI_API_KEY`
+- `AZURE_OPENAI_ENDPOINT`
+- `AZURE_OPENAI_DEPLOYMENT`
+- `AZURE_OPENAI_API_VERSION`
+- `AUTH_USERNAME`
+- `AUTH_PASSWORD`
+- `SESSION_SECRET`
+- `EMAIL_HOST` (optional)
+- `EMAIL_PORT` (optional)
+- `EMAIL_USER` (optional)
+- `EMAIL_PASS` (optional)
+- `EMAIL_FROM` (optional)
+- `EMAIL_TO` (optional)
 
 ## 📄 License
 

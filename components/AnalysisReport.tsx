@@ -18,6 +18,8 @@ import {
   Box,
   Ruler,
   Eye,
+  Mail,
+  Send,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -36,6 +38,9 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 
 export default function AnalysisReport({ analysis }: AnalysisReportProps) {
   const [downloading, setDownloading] = useState(false);
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   const overallGrade = getScoreGrade(analysis.overall_score);
   const overallColor = getGradeColor(overallGrade);
@@ -67,6 +72,35 @@ export default function AnalysisReport({ analysis }: AnalysisReportProps) {
     }
   };
 
+  const handleSendEmail = async () => {
+    setSendingEmail(true);
+    setEmailError(null);
+    setEmailSent(false);
+
+    try {
+      const res = await fetch("/api/send-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ analysis }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to send email");
+      }
+
+      setEmailSent(true);
+      setTimeout(() => setEmailSent(false), 5000); // Hide success message after 5s
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : "Failed to send email";
+      setEmailError(errorMsg);
+      setTimeout(() => setEmailError(null), 5000); // Hide error after 5s
+    } finally {
+      setSendingEmail(false);
+    }
+  };
+
   return (
     <div className="report">
       {/* ─── Header ───────────────────────────────────────── */}
@@ -77,15 +111,56 @@ export default function AnalysisReport({ analysis }: AnalysisReportProps) {
             Automated design-to-implementation comparison
           </p>
         </div>
-        <button
-          className="btn btn-secondary"
-          onClick={handleDownload}
-          disabled={downloading}
-        >
-          <Download size={16} />
-          {downloading ? "Generating…" : "Download PDF"}
-        </button>
+        <div className="report-actions">
+          <button
+            className="btn btn-secondary"
+            onClick={handleDownload}
+            disabled={downloading}
+          >
+            <Download size={16} />
+            {downloading ? "Generating…" : "Download PDF"}
+          </button>
+          {analysis.critical_issues.length > 0 && (
+            <button
+              className="btn btn-email"
+              onClick={handleSendEmail}
+              disabled={sendingEmail || emailSent}
+              title="Send critical issues report via email"
+            >
+              {sendingEmail ? (
+                <>
+                  <Send size={16} className="spin" />
+                  Sending...
+                </>
+              ) : emailSent ? (
+                <>
+                  <CheckCircle size={16} />
+                  Sent!
+                </>
+              ) : (
+                <>
+                  <Mail size={16} />
+                  Email Report
+                </>
+              )}
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Email Status Messages */}
+      {emailError && (
+        <div className="email-error">
+          <AlertTriangle size={16} />
+          {emailError}
+        </div>
+      )}
+      {emailSent && (
+        <div className="email-success">
+          <CheckCircle size={16} />
+          Critical issues report sent successfully!
+        </div>
+      )}
 
       {/* ─── Overall Score ────────────────────────────────── */}
       <div className="score-hero" style={{ borderColor: overallColor }}>

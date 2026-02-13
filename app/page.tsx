@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Loader2, Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Loader2, Zap, LogOut } from "lucide-react";
 import ImageDropzone from "@/components/ImageDropzone";
 import AnalysisReport from "@/components/AnalysisReport";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import type { AnalysisResult } from "@/lib/types";
 
 export default function HomePage() {
+  const router = useRouter();
   const [figmaFile, setFigmaFile] = useState<File | null>(null);
   const [figmaPreview, setFigmaPreview] = useState<string | null>(null);
   const [actualFile, setActualFile] = useState<File | null>(null);
@@ -16,6 +18,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const createPreview = (file: File): string => URL.createObjectURL(file);
 
@@ -80,10 +83,30 @@ export default function HomePage() {
 
   const canAnalyze = figmaFile && actualFile && !loading;
 
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.push("/login");
+      router.refresh();
+    } catch (err) {
+      console.error("Logout error:", err);
+      setLoggingOut(false);
+    }
+  };
+
   return (
     <div className="app-container">
-      {/* ─── Theme Toggle ──────────────────────────────────── */}
+      {/* ─── Theme Toggle & Logout ──────────────────────────────────── */}
       <div className="theme-toggle-wrapper">
+        <button
+          onClick={handleLogout}
+          disabled={loggingOut}
+          className="logout-btn"
+          title="Logout"
+        >
+          <LogOut size={18} />
+        </button>
         <ThemeToggle />
       </div>
 
